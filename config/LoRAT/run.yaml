@@ -131,7 +131,6 @@ data:
 
           large_object_size_ratio_threshold: 0.55
           large_object_area_ratio_threshold: 0.18
-          large_object_full_image_search: true
           large_object_area_factor: 3.0
           global_local:
             enabled: false
@@ -332,7 +331,6 @@ runner:
           large_object_area_ratio_threshold: 0.20
           large_object_exit_size_ratio_threshold: 0.54
           large_object_exit_area_ratio_threshold: 0.16
-          large_object_full_image_search: true
           large_object_area_factor: 3.25
           global_local:
             enabled: false

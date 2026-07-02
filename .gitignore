@@ -702,12 +702,12 @@ model_zoo/
 *.pickle
 
 # Datasets
-data/
-dataset/
-datasets/
-train/
-val/
-test/
+# data/
+# dataset/
+# datasets/
+# train/
+# val/
+# test/
 
 # Large media files
 *.mp4
@@ -734,3 +734,7 @@ Thumbs.db
 *.tar.gz
 *.rar
 *.7z
+
+trackit/datasets/cache/
+*.np
+*.npy

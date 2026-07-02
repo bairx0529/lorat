@@ -16,13 +16,6 @@ def _adjust_bbox_size(bounding_box: np.ndarray, min_wh: np.ndarray):
     return bbox_cxcywh_to_xyxy(bounding_box)
 
 
-def _get_full_image_cropping_params(image_size: np.ndarray, output_image_size: np.ndarray) -> np.ndarray:
-    scale = np.array((float(output_image_size[0]) / float(image_size[0]),
-                      float(output_image_size[1]) / float(image_size[1])), dtype=np.float64)
-    translation = np.array((0., 0.), dtype=np.float64)
-    return np.stack((scale, translation))
-
-
 class SiamFCCroppingParameterSimpleProvider(CroppingParameterProvider):
     def __init__(self,
                  area_factor: float,
@@ -32,7 +25,6 @@ class SiamFCCroppingParameterSimpleProvider(CroppingParameterProvider):
                  large_object_exit_size_ratio_threshold: Optional[float] = None,
                  large_object_exit_area_ratio_threshold: Optional[float] = None,
                  large_object_area_factor: Optional[float] = None,
-                 large_object_full_image_search: bool = False,
                  global_local_enabled: bool = False,
                  small_object_size_ratio_threshold: Optional[float] = None,
                  small_object_area_ratio_threshold: Optional[float] = None,
@@ -56,7 +48,6 @@ class SiamFCCroppingParameterSimpleProvider(CroppingParameterProvider):
         self.large_object_area_ratio_threshold = large_object_area_ratio_threshold
         self.large_object_exit_size_ratio_threshold = large_object_exit_size_ratio_threshold
         self.large_object_exit_area_ratio_threshold = large_object_exit_area_ratio_threshold
-        self.large_object_full_image_search = large_object_full_image_search
         self.large_object_area_factor = large_object_area_factor
         self.global_local_enabled = global_local_enabled
         self.small_object_size_ratio_threshold = small_object_size_ratio_threshold
@@ -97,12 +88,16 @@ class SiamFCCroppingParameterSimpleProvider(CroppingParameterProvider):
             is_small = False
         return is_small
 
-    def _update_large_object_mode(self, bbox: np.ndarray, image_size: Optional[np.ndarray]) -> bool:
+    def _get_effective_area_factor(self, bbox: np.ndarray, image_size: Optional[np.ndarray],
+                                   default_area_factor: float) -> float:
         if image_size is None:
-            return False
+            return default_area_factor
+
+        if self.large_object_area_factor is None:
+            return default_area_factor
 
         if self.large_object_size_ratio_threshold is None and self.large_object_area_ratio_threshold is None:
-            return False
+            return default_area_factor
 
         image_w = float(image_size[0])
         image_h = float(image_size[1])
@@ -111,7 +106,7 @@ class SiamFCCroppingParameterSimpleProvider(CroppingParameterProvider):
         bbox_h = float(bbox[3] - bbox[1])
 
         if bbox_w <= 0 or bbox_h <= 0 or image_w <= 0 or image_h <= 0:
-            return False
+            return default_area_factor
 
         size_ratio = max(bbox_w / image_w, bbox_h / image_h)
         area_ratio = (bbox_w * bbox_h) / (image_w * image_h)
@@ -133,15 +128,7 @@ class SiamFCCroppingParameterSimpleProvider(CroppingParameterProvider):
                                            self.large_object_area_ratio_threshold):
                 self.large_object_mode = True
 
-        return self.large_object_mode
-
-    def _get_effective_area_factor(self, bbox: np.ndarray, image_size: Optional[np.ndarray],
-                                   default_area_factor: float) -> float:
-        if self.large_object_area_factor is None:
-            return default_area_factor
-
-        return self.large_object_area_factor \
-            if self._update_large_object_mode(bbox, image_size) else default_area_factor
+        return self.large_object_area_factor if self.large_object_mode else default_area_factor
 
     def should_use_global_search(self, image_size: Optional[np.ndarray] = None) -> bool:
         if not self.global_local_enabled:
@@ -213,9 +200,6 @@ class SiamFCCroppingParameterSimpleProvider(CroppingParameterProvider):
 
         if image_size is None:
             image_size = self.cached_image_size
-
-        if self._update_large_object_mode(bbox, image_size) and self.large_object_full_image_search:
-            return _get_full_image_cropping_params(image_size, output_image_size)
 
         effective_area_factor = self._get_effective_area_factor(bbox, image_size, default_area_factor)
 

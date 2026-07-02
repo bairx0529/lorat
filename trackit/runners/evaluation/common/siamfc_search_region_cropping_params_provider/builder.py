@@ -21,8 +21,6 @@ def build_siamfc_search_region_cropping_parameter_provider_factory(siamfc_search
             'large_object_exit_size_ratio_threshold')
         large_object_exit_area_ratio_threshold = siamfc_search_region_cropping_config.get(
             'large_object_exit_area_ratio_threshold')
-        large_object_full_image_search = siamfc_search_region_cropping_config.get(
-            'large_object_full_image_search', False)
         large_object_area_factor = siamfc_search_region_cropping_config.get('large_object_area_factor')
         global_local_config = siamfc_search_region_cropping_config.get('global_local', {})
         coarse_to_fine_config = siamfc_search_region_cropping_config.get('coarse_to_fine', {})
@@ -35,7 +33,6 @@ def build_siamfc_search_region_cropping_parameter_provider_factory(siamfc_search
             large_object_exit_size_ratio_threshold,
             large_object_exit_area_ratio_threshold,
             large_object_area_factor,
-            large_object_full_image_search,
             global_local_config.get('enabled', False),
             global_local_config.get('small_object_size_ratio_threshold'),
             global_local_config.get('small_object_area_ratio_threshold'),
